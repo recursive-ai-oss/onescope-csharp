@@ -33,6 +33,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      statuses: read
     outputs:
       kind: ${{ steps.kind.outputs.kind }}
     steps:

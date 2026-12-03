@@ -60,22 +60,22 @@ case "$cmd" in
     sha="${3:-}"
     [[ -n "$sha" ]] || { echo "usage: $0 ci <tag> <sha>" >&2; exit 2; }
     repo="${GITHUB_REPOSITORY:?GITHUB_REPOSITORY is not set}"
+    # The Linux check runs in the ci workflow; the macOS and Windows checks run on self-hosted test machines and post commit statuses
+    # (matrix/<job>, and matrix for all of them together).
+    passed=$(gh api "repos/$repo/actions/workflows/ci.yml/runs?head_sha=$sha&per_page=100" \
+      --jq '[.workflow_runs[] | select(.conclusion == "success")] | length')
+    [[ "$passed" -ge 1 ]] || { echo "::error::no green ci run for $sha. Wait for CI on this commit and push the tag again"; exit 1; }
+    state() { gh api "repos/$repo/commits/$sha/status?per_page=100" --jq "[.statuses[] | select(.context == \"$1\") | .state][0] // \"missing\""; }
     if [[ "$kind" == tool ]]; then
-      # The tool needs the whole run green: the libraries and the app, on every system.
-      passed=$(gh api "repos/$repo/actions/workflows/ci.yml/runs?head_sha=$sha&per_page=100" \
-        --jq '[.workflow_runs[] | select(.conclusion == "success")] | length')
-      [[ "$passed" -ge 1 ]] || { echo "::error::no fully green ci run for $sha; the tool needs every job, app included. Wait for CI on this commit and push the tag again"; exit 1; }
+      # The tool needs every check green: the libraries and the app, on every system.
+      [[ "$(state matrix)" == success ]] || { echo "::error::the matrix status is not success for $sha; the tool needs every job, app included. Wait for the test machines and push the tag again"; exit 1; }
     else
-      # The libraries need their own jobs green, on every system, in one run. The app jobs may still be red or running.
-      run_ids=$(gh api "repos/$repo/actions/workflows/ci.yml/runs?head_sha=$sha&per_page=100" --jq '.workflow_runs[].id')
-      for run in $run_ids; do
-        ok=$(gh api "repos/$repo/actions/runs/$run/jobs?per_page=100" \
-          --jq '[.jobs[] | select((.name | startswith("libraries (")) and .conclusion == "success")] | length')
-        if [[ "$ok" -ge 3 ]]; then echo "libraries jobs passed in run $run"; exit 0; fi
+      # The libraries need their own jobs green, on every system. The app jobs may still be red or running.
+      for job in libraries-linux libraries-macos libraries-windows; do
+        [[ "$(state "matrix/$job")" == success ]] || { echo "::error::matrix/$job is not success for $sha. Wait for the test machines and push the tag again"; exit 1; }
       done
-      echo "::error::no ci run for $sha has all three libraries jobs (ubuntu, macos, windows) green. Wait for CI on this commit and push the tag again"
-      exit 1
     fi
+    echo "ci passed for $sha"
     ;;
   *) echo "unknown check: $cmd" >&2; exit 2 ;;
 esac
