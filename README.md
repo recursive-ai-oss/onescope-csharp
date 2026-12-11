@@ -1,8 +1,11 @@
 # onescope
 
-A viewer for deterministic libraries. Open a scene, snapshot or replay, or attach to a running program, and watch the world: scrub its history, inspect any entity, compare runs, and fork from any frame to poke at it. One shell, one module per library; physics and navigation modules are bundled. Everything the window does is also a command-line operation and an MCP tool, so an agent can drive it the same way.
+**A viewer and debugger for deterministic simulations: open a [OnePhysics](https://github.com/recursive-ai-oss/onephysics-csharp) or [OnePath](https://github.com/recursive-ai-oss/onepath-csharp) replay, or attach to a running program, scrub to any step exactly, inspect any entity, fork the world and poke it, and compare two builds of a library on the same run.** Everything the window does is also a command-line operation and an MCP tool, so scripts and AI agents can drive it the same way. Modules for OnePhysics and OnePath are bundled; any deterministic library can add its own.
 
-Time is a step index. Seeking to step *k* lands on exactly the state that playing straight to *k* gives, however you got there, and the world hash it reports is the library's own. A fork re-simulates from the original's bits, records each poke into its own replay, and shows where it diverges. The original file and the running program are never changed.
+[![NuGet](https://img.shields.io/nuget/v/RecursiveAI.OneScope.Tool.svg?label=RecursiveAI.OneScope.Tool)](https://www.nuget.org/packages/RecursiveAI.OneScope.Tool)
+[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
+
+A recording viewer plays back the frames that were logged. onescope re-simulates the library itself: time is a step index, seeking to step *k* lands on exactly the state that playing straight to *k* gives, however you got there, and the world hash it reports is the library's own. A fork re-simulates from the original's bits, records each poke into its own replay, and shows where it diverges. The original file and the running program are never changed.
 
 ## See it
 
@@ -86,17 +89,12 @@ A module is a package built against `RecursiveAI.OneScope.Sdk` (BCL only) that o
 | `RecursiveAI.OneScope.Attach` | The viewer side of a probe, and the `.oscope` session file. BCL only. |
 | `RecursiveAI.OneScope.Tool` | The `onescope` command and shell. |
 
-## Build and test
+## Where to go
 
-```
-dotnet build OneScope.slnx -c Release
-dotnet test --project tests/OneScope.Sdk.Tests -c Release
-dotnet test --project tests/OneScope.Attach.Tests -c Release
-dotnet test --project tests/OneScope.App.Tests -c Release
-```
+- **The shell and every operation:** [docs/shell.md](docs/shell.md); time, forks and diff: [docs/history.md](docs/history.md).
+- **Watching your program:** [docs/live-attach.md](docs/live-attach.md). **Writing a module:** [docs/module-authoring.md](docs/module-authoring.md) and the [API](docs/api.md).
+- **Everything else:** [the documentation index](docs/README.md). **What changed:** [CHANGELOG.md](CHANGELOG.md). **Building from source:** [docs/releasing.md](docs/releasing.md).
 
-Build output goes to `artifacts/` (ignored), or to the directory named by `ONESCOPE_ARTIFACTS`. Everything restores from nuget.org; to build against unpublished builds of the modules, point `ONESCOPE_FEEDS` at a folder that holds them (several folders are separated by `;`). Captures are compared with goldens that come from the lavapipe software renderer; on another renderer the tests check that three runs agree with each other.
+## License
 
-Documentation index: [docs/README.md](docs/README.md).
-
-Licensed under `MIT OR Apache-2.0`, © Recursive AI, LLC.
+Licensed under either of [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option. Copyright (c) Recursive AI, LLC.

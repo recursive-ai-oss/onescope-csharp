@@ -1,5 +1,16 @@
 # Building and releasing
 
+## Build and test
+
+```
+dotnet build OneScope.slnx -c Release
+dotnet test --project tests/OneScope.Sdk.Tests -c Release
+dotnet test --project tests/OneScope.Attach.Tests -c Release
+dotnet test --project tests/OneScope.App.Tests -c Release
+```
+
+Build output goes to `artifacts/` (ignored), or to the directory named by `ONESCOPE_ARTIFACTS`. Everything restores from nuget.org; to build against unpublished builds of the modules, point `ONESCOPE_FEEDS` at a folder that holds them (several folders are separated by `;`). Captures are compared with goldens that come from the lavapipe software renderer; on another renderer the tests check that three runs agree with each other.
+
 ## What a build needs
 
 Everything the app, samples and tests reference comes from nuget.org: onegame's packages, the libraries the bundled modules sit on, and the modules themselves.

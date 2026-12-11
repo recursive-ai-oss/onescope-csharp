@@ -8,11 +8,11 @@
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>onescope</ToolCommandName>
     <PackageId>$(OneScopePackagePrefix).Tool</PackageId>
-    <Description>onescope: a viewer for the Recursive AI family's deterministic libraries. Scrub a replay, inspect any entity, capture frames, and drive it all over MCP.</Description>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <Description>onescope: a viewer and debugger for deterministic simulations. Scrub a OnePhysics or OnePath replay to any step exactly, attach to a running program, fork and poke, compare builds, and drive it all from the command line or MCP.</Description>
+    <PackageReadmeFile>PACKAGE.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
-    <None Include="..\..\README.md" Pack="true" PackagePath="" />
+    <None Include="..\..\PACKAGE.md" Pack="true" PackagePath="" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="fonts\NotoSans-Regular.ttf" LogicalName="NotoSans-Regular.ttf" />
