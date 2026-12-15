@@ -1,5 +1,7 @@
 # onescope
 
+[Website](https://recursiveai.org/onescope/) · [Docs](https://recursiveai.org/onescope/docs/) · [Cookbook](https://recursiveai.org/onescope/cookbook/)
+
 **A viewer and debugger for deterministic simulations: open a [OnePhysics](https://github.com/recursive-ai-oss/onephysics-csharp) or [OnePath](https://github.com/recursive-ai-oss/onepath-csharp) replay, or attach to a running program, scrub to any step exactly, inspect any entity, fork the world and poke it, and compare two builds of a library on the same run.** Everything the window does is also a command-line operation and an MCP tool, so scripts and AI agents can drive it the same way. Modules for OnePhysics and OnePath are bundled; any deterministic library can add its own.
 
 [![NuGet](https://img.shields.io/nuget/v/RecursiveAI.OneScope.Tool.svg?label=RecursiveAI.OneScope.Tool)](https://www.nuget.org/packages/RecursiveAI.OneScope.Tool)
