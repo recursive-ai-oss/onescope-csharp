@@ -15,8 +15,8 @@ concurrency:
 
 jobs:
   libraries:
-    name: libraries (ubuntu-latest)
-    runs-on: ubuntu-latest
+    name: libraries (ubuntu-24.04)
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       # Actions are pinned by commit: the release workflow, which can obtain a publishing key, uses the same ones.

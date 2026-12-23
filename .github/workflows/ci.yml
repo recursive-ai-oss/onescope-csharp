@@ -23,13 +23,14 @@ concurrency:
 
 jobs:
   test:
+    # Linux is pinned: the golden images were drawn by the software renderer of Ubuntu 24.04, and ubuntu-latest moved on to 26.04.
     name: test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-24.04, macos-latest, windows-latest]
     steps:
       # Actions are pinned by commit: the release workflow, which can obtain a publishing key, uses the same ones.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

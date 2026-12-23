@@ -66,7 +66,7 @@ case "$cmd" in
     for run in $(gh api "repos/$repo/actions/workflows/ci.yml/runs?head_sha=$sha&status=success&per_page=100" --jq '.workflow_runs[].id'); do
       jobs=$(gh api "repos/$repo/actions/runs/$run/jobs?per_page=100" --jq '.jobs[] | select(.conclusion == "success") | .name')
       missing=
-      for os in ubuntu-latest windows-latest macos-latest; do
+      for os in ubuntu-24.04 windows-latest macos-latest; do
         grep -qxF "test ($os)" <<<"$jobs" || missing=1
       done
       if [[ -z "$missing" ]]; then passed=$run; break; fi
