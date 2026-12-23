@@ -57,7 +57,7 @@ The packages are released in an order, because each step builds on the one befor
 
 | Step | What | How | Needs |
 |---|---|---|---|
-| 1 | `RecursiveAI.OneScope.Sdk`, `.Probe`, `.Attach` | tag `v<version>` | the `libraries` jobs of `ci.yml` green on the commit |
+| 1 | `RecursiveAI.OneScope.Sdk`, `.Probe`, `.Attach` | tag `v<version>` | a green `ci.yml` run on the commit, every job |
 | 2 | `RecursiveAI.OnePath` | the onepath repository | step 1 is on nuget.org |
 | 3 | `RecursiveAI.OnePath.Scope` and `RecursiveAI.OnePhysics.Scope` | their own repositories, each built on the SDK from step 1 | steps 1 and 2 are on nuget.org |
 | 4 | `RecursiveAI.OneScope.Tool` | tag `tool-v<version>` | step 3 is on nuget.org, and the whole `ci.yml` run green on the commit (`app` jobs and `check-packages.sh` included) |
@@ -70,7 +70,7 @@ Because the app's pins must name published packages, the commit that gets the `t
 
 `.github/workflows/release.yml` runs on either tag form, in three jobs:
 
-1. **verify**: the tag is well formed, its commit is on `main`, CI is green as the table says (for a library tag: the three `libraries` jobs, by job, even while the app jobs are red; for a tool tag: the whole run), and the changelog has the version.
+1. **verify**: the tag is well formed, its commit is on `main`, CI is green on the commit (one successful `ci` run in which every `libraries` and `app` job passed), and the changelog has the version.
 2. **publish** (environment `nuget`): the version check, then (tool only) `check-packages.sh`, build and test of what the tag publishes, pack with `.snupkg` symbols, a provenance attestation, and a push to nuget.org
    with a short-lived key from trusted publishing (`NuGet/login`, user `recursiveai.org`); no API key is stored. Pushes use `--skip-duplicate`.
 3. **release**: a GitHub release named after the tag, with the changelog section as notes and the packages attached; a pre-release when the version has a suffix.

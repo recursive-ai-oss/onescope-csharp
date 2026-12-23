@@ -5,8 +5,8 @@ name: release
 #
 # There are two tag forms, because the packages are released in an order and the tool can only be built after the modules it carries
 # are on nuget.org (docs/releasing.md):
-#   v<version>        publishes RecursiveAI.OneScope.Sdk, .Probe and .Attach only. Needs the libraries jobs of ci.yml green on the commit.
-#   tool-v<version>   publishes RecursiveAI.OneScope.Tool only. Needs the whole ci.yml run green on the commit, the app jobs included.
+#   v<version>        publishes RecursiveAI.OneScope.Sdk, .Probe and .Attach only. Needs a green ci.yml run on the commit, every job.
+#   tool-v<version>   publishes RecursiveAI.OneScope.Tool only. The same.
 #
 # Three jobs, each with only the permissions it needs:
 #   verify   the tag is well formed, on main, CI passed on that commit, the changelog has the version
@@ -33,7 +33,6 @@ jobs:
     permissions:
       contents: read
       actions: read
-      statuses: read
     outputs:
       kind: ${{ steps.kind.outputs.kind }}
     steps:
