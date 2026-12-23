@@ -1,6 +1,6 @@
 name: ci
 
-# Build and test on the three desktop systems: the libraries, which need no module package, and the app, which does.
+# Build and test on the three desktop systems: first the libraries, which need no module package, then the app, which does.
 
 on:
   push:
@@ -22,10 +22,10 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  libraries:
-    name: libraries (${{ matrix.os }})
+  test:
+    name: test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -62,23 +62,6 @@ jobs:
           dotnet pack src/OneScope.Sdk -c Release --no-build
           dotnet pack src/OneScope.Probe -c Release --no-build
           dotnet pack src/OneScope.Attach -c Release --no-build
-
-  app:
-    name: app (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
-        with:
-          global-json-file: global.json
 
       - name: Library packages are on nuget.org
         shell: bash

@@ -16,7 +16,7 @@ Build output goes to `artifacts/` (ignored), or to the directory named by `ONESC
 Everything the app, samples and tests reference comes from nuget.org: onegame's packages, the libraries the bundled modules sit on, and the modules themselves.
 `tools/check-packages.sh` reads the pinned versions (`Directory.Packages.props` and the tests' `VersionOverride` attributes) for `RecursiveAI.OnePhysics`,
 `RecursiveAI.OnePhysics.Scope`, `RecursiveAI.OnePath` and `RecursiveAI.OnePath.Scope` and asks nuget.org whether each exists. When one is missing it fails with a single
-message naming it, so a missing package is not mistaken for a restore problem. The `app` jobs of the CI workflow and the tool release run it first. The three libraries (SDK, probe and attach) and their tests need none of these packages.
+message naming it, so a missing package is not mistaken for a restore problem. The CI workflow (after the library tests) and the tool release run it before building the app. The three libraries (SDK, probe and attach) and their tests need none of these packages.
 
 To build against unpublished builds of those packages, put them in a folder and point `ONESCOPE_FEEDS` at it (several folders are separated by `;`):
 
@@ -40,13 +40,13 @@ Packing the SDK, probe and attach packages is checked against the last published
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` has two groups of jobs, each on Linux, macOS and Windows:
+`.github/workflows/ci.yml` has one `test` job on each of Linux, macOS and Windows, in two parts:
 
-- **`libraries`**: restores, builds and tests only the SDK, probe and attach test projects, then packs the three libraries. They need nothing but the .NET SDK and nuget.org's test packages, so
-  these jobs go green on a clean runner before any module package exists.
-- **`app`**: `tools/check-packages.sh` (strict), then the whole solution, the app's tests and, on Linux, the tool pack. It can only pass once the physics and navigation modules are on nuget.org.
+- **The libraries first**: it restores, builds and tests only the SDK, probe and attach test projects, then packs the three libraries. They need nothing but the .NET SDK and nuget.org's test packages, so
+  these steps pass on a clean runner before any module package exists.
+- **Then the app**: `tools/check-packages.sh` (strict), the whole solution, the app's tests and, on Linux, the tool pack. It can only pass once the physics and navigation modules are on nuget.org.
 
-Golden images come from the lavapipe software renderer: the Linux `app` job installs it and compares pixels exactly (within two steps per channel on a different llvmpipe build); macOS and Windows draw on the machine's renderer,
+Golden images come from the lavapipe software renderer: the Linux job installs it and compares pixels exactly (within two steps per channel on a different llvmpipe build); macOS and Windows draw on the machine's renderer,
 which differs in the last bits, so there the tests check that three runs of each capture are byte-identical and skip the comparison with the goldens.
 The hosted Windows runner has the Vulkan loader but no driver, so onegame draws the shell on its CPU path (`CaptureResult.Renderer` is `cpu`), which has no scene views. The tests that look at scene pixels
 (`Harness.RequireGraphicsDevice`) skip there, and only there: on Linux and macOS a missing device fails them. Everything else, the live attach, hashes and operations included, runs on Windows.
@@ -60,7 +60,7 @@ The packages are released in an order, because each step builds on the one befor
 | 1 | `RecursiveAI.OneScope.Sdk`, `.Probe`, `.Attach` | tag `v<version>` | a green `ci.yml` run on the commit, every job |
 | 2 | `RecursiveAI.OnePath` | the onepath repository | step 1 is on nuget.org |
 | 3 | `RecursiveAI.OnePath.Scope` and `RecursiveAI.OnePhysics.Scope` | their own repositories, each built on the SDK from step 1 | steps 1 and 2 are on nuget.org |
-| 4 | `RecursiveAI.OneScope.Tool` | tag `tool-v<version>` | step 3 is on nuget.org, and the whole `ci.yml` run green on the commit (`app` jobs and `check-packages.sh` included) |
+| 4 | `RecursiveAI.OneScope.Tool` | tag `tool-v<version>` | step 3 is on nuget.org, and the whole `ci.yml` run green on the commit (the app steps and `check-packages.sh` included) |
 
 Because the app's pins must name published packages, the commit that gets the `tool-v<version>` tag is later than the one that got `v<version>`: pin the final module versions, wait for CI, then tag.
 
@@ -70,7 +70,7 @@ Because the app's pins must name published packages, the commit that gets the `t
 
 `.github/workflows/release.yml` runs on either tag form, in three jobs:
 
-1. **verify**: the tag is well formed, its commit is on `main`, CI is green on the commit (one successful `ci` run in which every `libraries` and `app` job passed), and the changelog has the version.
+1. **verify**: the tag is well formed, its commit is on `main`, CI is green on the commit (one successful `ci` run in which the `test` job passed on every system), and the changelog has the version.
 2. **publish** (environment `nuget`): the version check, then (tool only) `check-packages.sh`, build and test of what the tag publishes, pack with `.snupkg` symbols, a provenance attestation, and a push to nuget.org
    with a short-lived key from trusted publishing (`NuGet/login`, user `recursiveai.org`); no API key is stored. Pushes use `--skip-duplicate`.
 3. **release**: a GitHub release named after the tag, with the changelog section as notes and the packages attached; a pre-release when the version has a suffix.
