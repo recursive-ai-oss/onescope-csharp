@@ -1,27 +1,35 @@
 name: ci
 
-# Quick check on Linux: the SDK, probe and attach libraries with their tests and packs. They depend on nothing but the .NET SDK and
-# nuget.org's test packages, so they pass on a clean runner before any module is published. The wider checks (macOS and Windows, and the
-# app, which needs the published modules and the software Vulkan renderer) run on self-hosted test machines and report as commit statuses
-# (`matrix/*`).
+# Build and test on the three desktop systems: the libraries, which need no module package, and the app, which does.
 
 on:
   push:
-    branches: [main, 'ci-check/**']
+    branches: [main, 'ci-check/**', 'release/**']
+    paths-ignore: ['**/README.md', 'docs/**']
   pull_request:
+    branches: [main, 'release/**']
+    paths-ignore: ['**/README.md', 'docs/**']
+  schedule:
+    - cron: '29 4 * * 4'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# On main every commit gets its own run: a release needs a finished run on exactly the tagged commit.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.sha || '' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  quick:
-    name: libraries (ubuntu-latest)
-    runs-on: ubuntu-latest
+  libraries:
+    name: libraries (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       # Actions are pinned by commit: the release workflow, which can obtain a publishing key, uses the same ones.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -54,3 +62,54 @@ jobs:
           dotnet pack src/OneScope.Sdk -c Release --no-build
           dotnet pack src/OneScope.Probe -c Release --no-build
           dotnet pack src/OneScope.Attach -c Release --no-build
+
+  app:
+    name: app (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          global-json-file: global.json
+
+      - name: Library packages are on nuget.org
+        shell: bash
+        run: bash tools/check-packages.sh
+
+      - name: Software Vulkan (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          # The runner's package mirror (azure.archive.ubuntu.com) sometimes does not resolve from here. Use the first mirror
+          # whose name does resolve, and fail in minutes rather than after long retries.
+          mirror=""
+          for host in azure.archive.ubuntu.com archive.ubuntu.com mirrors.edge.kernel.org mirror.arizona.edu mirror.us.leaseweb.net; do
+            if getent hosts "$host" > /dev/null; then mirror="$host"; break; fi
+            echo "::warning::$host does not resolve"
+          done
+          if [ -z "$mirror" ]; then echo "::error::no Ubuntu package mirror resolves from this runner"; exit 1; fi
+          if [ "$mirror" != azure.archive.ubuntu.com ]; then
+            echo "using $mirror"
+            echo "https://$mirror/ubuntu/" | sudo tee /etc/apt/apt-mirrors.txt > /dev/null
+          fi
+          apt_options=(-o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20)
+          sudo apt-get "${apt_options[@]}" update
+          sudo apt-get "${apt_options[@]}" install -y mesa-vulkan-drivers libvulkan1
+          echo "VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: dotnet build OneScope.slnx -c Release
+
+      - name: App tests
+        run: dotnet test --project tests/OneScope.App.Tests -c Release --no-build
+
+      - name: Pack the tool
+        if: runner.os == 'Linux'
+        run: dotnet pack src/OneScope.App -c Release --no-build

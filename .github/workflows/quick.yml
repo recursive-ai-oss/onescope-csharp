@@ -1,0 +1,52 @@
+name: quick
+
+# One Linux check for other branches; ci.yml runs the full checks.
+on:
+  push:
+    branches-ignore: [main, 'ci-check/**', 'release/**']
+    paths-ignore: ['**/README.md', 'docs/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  libraries:
+    name: libraries (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Actions are pinned by commit: the release workflow, which can obtain a publishing key, uses the same ones.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          global-json-file: global.json
+
+      # Only the test projects of the libraries are restored and built, so nothing here needs a module package.
+      - name: Restore
+        run: |
+          dotnet restore tests/OneScope.Sdk.Tests
+          dotnet restore tests/OneScope.Attach.Tests
+
+      - name: Build
+        run: |
+          dotnet build tests/OneScope.Sdk.Tests -c Release --no-restore
+          dotnet build tests/OneScope.Attach.Tests -c Release --no-restore
+
+      - name: SDK tests
+        run: dotnet test --project tests/OneScope.Sdk.Tests -c Release --no-build
+
+      - name: Attach tests
+        run: dotnet test --project tests/OneScope.Attach.Tests -c Release --no-build
+
+      - name: Pack
+        run: |
+          dotnet pack src/OneScope.Sdk -c Release --no-build
+          dotnet pack src/OneScope.Probe -c Release --no-build
+          dotnet pack src/OneScope.Attach -c Release --no-build
